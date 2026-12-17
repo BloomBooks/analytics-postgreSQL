@@ -39,6 +39,15 @@ You can use `/queries/find_dependent_views.sql` to query for which views depend 
 
 Don't forget the recreation of indexes or the rerunning of any `GRANT` statements which are needed!
 
+## Indexes that hold a stats function's columns
+
+A book's events are scattered through `common.mv_pages_read` and `common.mv_download_book`, in the order in which they arrived. Reading one language's events from the view itself means tens of thousands of pages from all over the disk, which takes several seconds when they are not in memory.
+
+So some indexes carry, in an `INCLUDE` list, every column that one stats function reads. In such an index a book's entries sit next to each other, and PostgreSQL answers the function from the index without going to the view (an "Index Only Scan"). The comment above each of these indexes names the function it serves.
+
+- **When you make such a function read another column, add that column to the index's `INCLUDE` list**, or the function goes back to reading the view. To check, run the function's query under `EXPLAIN (ANALYZE)` and look for `Index Only Scan` with `Heap Fetches: 0`.
+- **An index-only scan works only after the view has been vacuumed.** A refresh rewrites the view, and autovacuum then vacuums it a few minutes later. Until it has, or if autovacuum is ever turned off for these views, the functions return the same results at the old, slow speed.
+
 ## Updating geographic information
 
 The file UPDATE-IP-TABLES.md contains instructions on how to update the tables we currently use
