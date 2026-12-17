@@ -30,9 +30,10 @@ THEN
                 max(book_language_code),
                 CAST(sum(mv.started) AS BIGINT), 
                 CAST(sum(mv.finished) AS BIGINT)
-        FROM    common.mv_reading_perbook_events mv,
-                temp_book_ids b
-        WHERE   mv.book_instance_id = b.book_instance_id AND
+        FROM    common.mv_reading_perbook_events mv
+                -- IN, not a join: two books in temp_book_ids can have the same book_instance_id,
+                -- and a join would count that id's rows once for each of them.
+        WHERE   mv.book_instance_id IN (SELECT b.book_instance_id FROM temp_book_ids b) AND
                 mv.date_local >= p_from AND 
                 mv.date_local <= p_to
         GROUP BY mv.book_instance_id

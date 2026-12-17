@@ -32,9 +32,10 @@ THEN
                 count(*) AS numQuizzesTaken,
                 round(avg(percent_right), 0) AS meanPctQuestionsCorrect,
                 round(public.median(CAST(percent_right AS NUMERIC)), 0) AS medianPctQuestionsCorrect
-        FROM    common.mv_comprehension c,
-                temp_book_ids b
-        WHERE   c.book_instance_id = b.book_instance_id AND
+        FROM    common.mv_comprehension c
+                -- IN, not a join: two books in temp_book_ids can have the same book_instance_id,
+                -- and a join would count that id's quizzes once for each of them.
+        WHERE   c.book_instance_id IN (SELECT b.book_instance_id FROM temp_book_ids b) AND
                 date_local >= p_from AND 
                 date_local <= p_to
         group by c.book_instance_id,

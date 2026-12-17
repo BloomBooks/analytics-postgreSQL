@@ -43,4 +43,13 @@ CREATE INDEX book_branding_and_source
     source COLLATE pg_catalog."default" ASC NULLS LAST)
     TABLESPACE pg_default;
 
+-- common.process_reading_overview reads a book's events from this index alone, where they sit together.
+-- A column that its readsInScope uses must be in this index.
+CREATE INDEX book_instance_id_and_date_local_with_overview_columns
+    ON common.mv_pages_read USING btree
+    (book_instance_id COLLATE pg_catalog."default" ASC NULLS LAST,
+    date_local ASC NULLS LAST)
+    INCLUDE (source, host, anonymous_id, country_code, book_language_code)
+    TABLESPACE pg_default;
+
 GRANT SELECT ON TABLE common.mv_pages_read TO stats;
